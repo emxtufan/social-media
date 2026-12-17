@@ -1,0 +1,21 @@
+# Optional dedicated HTTPS origin for a loopback-only ESA installation.
+# Set ESA_IG_HOST to a DNS name you control, without https:// or a path.
+{$ESA_IG_HOST} {
+    @instagram {
+        method GET HEAD
+        path /api/auth/instagram/callback /api/instagram/media/* /api/instagram/deletion/*
+    }
+    @meta {
+        method POST
+        path /api/auth/instagram/deauthorize /api/auth/instagram/delete
+    }
+    handle @instagram {
+        reverse_proxy 127.0.0.1:5173
+    }
+    handle @meta {
+        reverse_proxy 127.0.0.1:5173
+    }
+    handle {
+        respond 404
+    }
+}

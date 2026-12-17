@@ -1,0 +1,12 @@
+*
+!package*.json
+!requirements.txt
+!src/**
+!public/**
+!tsconfig.json
+!vite.config.ts
+!index.html
+!server/**
+!migrations/**
+!alembic.ini
+**/__pycache__/

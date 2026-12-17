@@ -1,0 +1,19 @@
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+.venv/
+.wheels/
+*.log
+__pycache__/
+.pytest_cache/
+.runtime/
+*.db*
+*.pyc
+.qa/
+
+# Documente locale de lucru
+/promt.txt
+/LinkedIn-Development-Tier.txt
+/Publica-GitHub.cmd

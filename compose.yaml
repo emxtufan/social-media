@@ -1,0 +1,65 @@
+name: esa-social
+x-backend: &backend
+  build: .
+  env_file: .env.production
+  environment:
+    ESA_DATA: /data
+    DATABASE_URL: postgresql+psycopg://esa:${POSTGRES_PASSWORD:?}@postgres:5432/esa
+    REDIS_URL: redis://redis:6379/0
+    PRODUCTION: "true"
+  volumes:
+    - files:/data
+  restart: unless-stopped
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: esa
+      POSTGRES_USER: esa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?}
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U esa -d esa"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 4s
+      retries: 20
+  migrate:
+    <<: *backend
+    command: ["alembic","upgrade","head"]
+    restart: "no"
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    <<: *backend
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+  worker:
+    <<: *backend
+    command: ["python","-m","server.worker"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+  https:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE: ${APP_URL:?}
+    depends_on: [api]
+    ports: ["80:80","443:443"]
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - tls:/data
+volumes:
+  db:
+  files:
+  tls:
